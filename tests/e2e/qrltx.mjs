@@ -1,7 +1,11 @@
 // Shared helpers for QRL v2.0 devnet e2e: RLP, sighash, RPC.
-import { keccak_256 } from '@noble/hashes/sha3.js';
+import { keccak_512 } from '@noble/hashes/sha3.js';
 
 export const CHAIN_ID = BigInt(process.env.CHAIN_ID || '3151908');
+// Fees in wei. The fee cap is only a ceiling (the sender pays base fee + tip), so the default
+// is generous: a `gqrl --dev` chain starts with a base fee well above 10 gwei.
+export const TIP = BigInt(process.env.TIP || '1000000000');
+export const FEE_CAP = BigInt(process.env.FEE_CAP || '200000000000');
 
 export function toBytes(hex) {
   if (hex.startsWith('0x') || hex.startsWith('0X')) hex = hex.slice(2);
@@ -75,7 +79,8 @@ export function encodeSignedTx(params, signature, publicKey) {
   return concat(Uint8Array.from([0x02]), rlpList(fields));
 }
 
-export const sighash = (preimage) => keccak_256(preimage);
+// go-qrl signs the 64-byte legacy Keccak-512 digest of the preimage.
+export const sighash = (preimage) => keccak_512(preimage);
 
 export async function rpc(url, method, params) {
   const res = await fetch(url, {

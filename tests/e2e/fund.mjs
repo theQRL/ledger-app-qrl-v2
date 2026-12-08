@@ -1,7 +1,7 @@
 // Fund an address from prefunded devnet account #0 (cyyber/qrl-package genesis).
 // usage: node fund.mjs <rpc_url> <to_addr_hex_128> <value_wei>
 import { ExtendedSeed, MLDSA87 } from '@theqrl/wallet.js';
-import { CHAIN_ID, toBytes, toHex, encodeUnsignedPreimage, encodeSignedTx, sighash, rpc, waitReceipt } from './qrltx.mjs';
+import { CHAIN_ID, TIP, FEE_CAP, toBytes, toHex, encodeUnsignedPreimage, encodeSignedTx, sighash, rpc, waitReceipt } from './qrltx.mjs';
 
 const [rpcUrl, toHexArg, valueArg] = process.argv.slice(2);
 if (!valueArg) {
@@ -20,8 +20,8 @@ const nonceHex = await rpc(rpcUrl, 'qrl_getTransactionCount', [fromAddr, 'pendin
 const params = {
   chainId: CHAIN_ID,
   nonce: BigInt(nonceHex),
-  tip: 1_000_000_000n,
-  feeCap: 10_000_000_000n,
+  tip: TIP,
+  feeCap: FEE_CAP,
   gas: 500_000n,
   to: toBytes(toHexArg),
   value: BigInt(valueArg),

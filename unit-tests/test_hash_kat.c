@@ -1,9 +1,10 @@
 /* Known-answer tests for the hash primitives the signer is built on.
  *
  * SHAKE-128 / SHAKE-256 expectations come from Python's hashlib (the SHA-3
- * standard implementation); Keccak-256 expectations use the legacy 0x01 padding
+ * standard implementation); Keccak-512 expectations use the legacy 0x01 padding
  * and are anchored on the canonical empty-string digest
- * c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470.
+ * 0eab42de4c3ceb9235fc91acffe746b29c29a8c366b7c60e4e67c466f36a4304
+ * c00fa9caf9d87976ba469bcbe06713b435f091ef2769fb160cdab33d3670680e.
  *
  * The longer cases deliberately squeeze past one sponge rate (168 bytes for
  * SHAKE-128, 136 for SHAKE-256) so the squeeze-refill path is exercised too.
@@ -17,7 +18,7 @@
 
 #include <cmocka.h>
 
-#include "keccak256.h"
+#include "keccak512.h"
 #include "shake128.h"
 #include "shake256.h"
 
@@ -51,29 +52,39 @@ static void shake256_of(const char *msg, uint8_t *out, size_t outlen) {
     shake256_clear(&ctx);
 }
 
-static void keccak256_of(const char *msg, uint8_t out[32]) {
-    keccak256_ctx ctx;
-    keccak256_init(&ctx);
-    keccak256_absorb(&ctx, (const uint8_t *) msg, strlen(msg));
-    keccak256_finalize(&ctx);
-    keccak256_squeeze(&ctx, out);
-    keccak256_clear(&ctx);
+static void keccak512_of(const char *msg, uint8_t out[KECCAK512_DIGEST_BYTES]) {
+    keccak512_ctx ctx;
+    keccak512_init(&ctx);
+    keccak512_absorb(&ctx, (const uint8_t *) msg, strlen(msg));
+    keccak512_finalize(&ctx);
+    keccak512_squeeze(&ctx, out);
+    keccak512_clear(&ctx);
 }
 
-static void test_keccak256_kat(void **state) {
+static void test_keccak512_kat(void **state) {
     (void) state;
-    uint8_t out[32];
+    uint8_t out[KECCAK512_DIGEST_BYTES];
 
-    /* The transaction sighash uses legacy Keccak-256; a drift to SHA3-256
-     * padding would change every signature the device produces. */
-    keccak256_of("", out);
-    assert_hex_equal(out, "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470", 32);
+    /* The transaction sighash uses legacy Keccak-512, as go-qrl's signer; a
+     * drift to SHA3-512 padding would change every signature the device
+     * produces. */
+    keccak512_of("", out);
+    assert_hex_equal(out,
+                     "0eab42de4c3ceb9235fc91acffe746b29c29a8c366b7c60e4e67c466f36a4304"
+                     "c00fa9caf9d87976ba469bcbe06713b435f091ef2769fb160cdab33d3670680e",
+                     sizeof(out));
 
-    keccak256_of("abc", out);
-    assert_hex_equal(out, "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45", 32);
+    keccak512_of("abc", out);
+    assert_hex_equal(out,
+                     "18587dc2ea106b9a1563e32b3312421ca164c7f1f07bc922a9c83d77cea3a1e5"
+                     "d0c69910739025372dc14ac9642629379540c17e2a65b19d77aa511a9d00bb96",
+                     sizeof(out));
 
-    keccak256_of("The quick brown fox jumps over the lazy dog", out);
-    assert_hex_equal(out, "4d741b6f1eb29cb2a9b9911c82f56fa8d73b04959d3d9d222895df6c0b28aa15", 32);
+    keccak512_of("The quick brown fox jumps over the lazy dog", out);
+    assert_hex_equal(out,
+                     "d135bb84d0439dbac432247ee573a23ea7d3c9deb2a968eb31d47c4fb45f1ef4"
+                     "422d6c531b5b9bd6f449ebcc449ea94d0a8f05f62130fda612da53c79659f609",
+                     sizeof(out));
 }
 
 static void test_shake128_kat(void **state) {
@@ -138,42 +149,43 @@ static void test_incremental_absorb_matches_single(void **state) {
     assert_memory_equal(one, many, sizeof(one));
 }
 
-static void test_keccak256_chunked_kat(void **state) {
+static void test_keccak512_chunked_kat(void **state) {
     (void) state;
     uint8_t message[3072];
-    uint8_t out[32];
-    const size_t chunk_sizes[] = {1, 135, 136, 137, 255};
+    uint8_t out[KECCAK512_DIGEST_BYTES];
+    const size_t chunk_sizes[] = {1, 71, 72, 73, 255};
 
     for (size_t i = 0; i < sizeof(message); i++) {
         message[i] = (uint8_t) i;
     }
 
-    // Independent PyCryptodome oracle for bytes(range(256)) * 12. Exercise
+    // Independent @noble/hashes oracle for bytes(range(256)) * 12. Exercise
     // absorption across both the Keccak rate and the 255-byte APDU boundary.
     for (size_t c = 0; c < sizeof(chunk_sizes) / sizeof(chunk_sizes[0]); c++) {
-        keccak256_ctx ctx;
-        keccak256_init(&ctx);
+        keccak512_ctx ctx;
+        keccak512_init(&ctx);
         for (size_t offset = 0; offset < sizeof(message); offset += chunk_sizes[c]) {
             size_t remaining = sizeof(message) - offset;
             size_t len = remaining < chunk_sizes[c] ? remaining : chunk_sizes[c];
-            keccak256_absorb(&ctx, message + offset, len);
+            keccak512_absorb(&ctx, message + offset, len);
         }
-        keccak256_finalize(&ctx);
-        keccak256_squeeze(&ctx, out);
-        keccak256_clear(&ctx);
+        keccak512_finalize(&ctx);
+        keccak512_squeeze(&ctx, out);
+        keccak512_clear(&ctx);
         assert_hex_equal(out,
-                         "b162ab7e4131fa5862215a4263000c08e9a4722745f415cebc1db02f0282026f",
-                         32);
+                         "11a561a24d4d9b89047dda00a7a457c7d6a1e1c57a5b53729ed3ad48c7d95fdd"
+                         "c0fc68e27a00c383d399eb5c8195bee6831675129d11c10f0bcaaf97a4b66d0c",
+                         sizeof(out));
     }
 }
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_keccak256_kat),
+        cmocka_unit_test(test_keccak512_kat),
         cmocka_unit_test(test_shake128_kat),
         cmocka_unit_test(test_shake256_kat),
         cmocka_unit_test(test_incremental_absorb_matches_single),
-        cmocka_unit_test(test_keccak256_chunked_kat),
+        cmocka_unit_test(test_keccak512_chunked_kat),
     };
     return cmocka_run_group_tests(tests, NULL, NULL);
 }

@@ -25,7 +25,7 @@
 #include "globals.h"
 #include "send_response.h"
 #include "sign.h"
-#include "keccak256.h"
+#include "keccak512.h"
 
 void validate_pubkey(bool choice) {
     if (choice) {
@@ -43,7 +43,7 @@ static int crypto_sign_message(void) {
     error = crypto_sign_optimized(G_context.bip32_path,
                                   G_context.bip32_path_len,
                                   G_context.tx_info.m_hash,
-                                  32);
+                                  sizeof(G_context.tx_info.m_hash));
     PRINTF("SIGNING END\n");
     if (error != CX_OK) {
         wipe_nvm_secrets();
@@ -57,7 +57,7 @@ static int crypto_sign_message(void) {
                                     (uint8_t *) N_storage.sig,
                                     CRYPTO_BYTES,
                                     G_context.tx_info.m_hash,
-                                    32,
+                                    sizeof(G_context.tx_info.m_hash),
                                     &is_verified);
     PRINTF("VERIFY END\n");
     wipe_nvm_secrets();

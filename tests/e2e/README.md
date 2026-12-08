@@ -47,8 +47,11 @@ Teardown: `kurtosis enclave rm -f my-testnet`.
 ## Files
 
 - `qrltx.mjs`: RLP encode (unsigned 11-field preimage and signed 13-field
-  envelope, go-qrl `DynamicFeeTx` order), legacy-Keccak sighash, `qrl_*`
-  JSON-RPC helpers. `CHAIN_ID` env overrides the default devnet id 3151908.
+  envelope, go-qrl `DynamicFeeTx` order), legacy Keccak-512 sighash, `qrl_*`
+  JSON-RPC helpers. `CHAIN_ID` env overrides the default devnet id 3151908;
+  `TIP` and `FEE_CAP` (wei) override the default 1 gwei tip and 200 gwei fee
+  cap. The device account needs at least `gas * FEE_CAP + value`
+  (0.1 QRL + value with the defaults).
 - `fund.mjs`: sends value from qrl-package prefunded account #0 (dev-only,
   publicly known seed).
 - `mkpreimage.mjs`: writes `device_params.json` + `device_preimage.hex`.

@@ -3,7 +3,7 @@
 // Writes device_params.json + device_preimage.hex to out_dir (default: cwd).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CHAIN_ID, toBytes, encodeUnsignedPreimage } from './qrltx.mjs';
+import { CHAIN_ID, TIP, FEE_CAP, toBytes, encodeUnsignedPreimage } from './qrltx.mjs';
 
 const [nonceArg, toArg, valueArg, outDir = '.'] = process.argv.slice(2);
 if (!valueArg) {
@@ -14,8 +14,8 @@ if (!valueArg) {
 const paramsJson = {
   chainId: CHAIN_ID.toString(),
   nonce: nonceArg,
-  tip: '1000000000',
-  feeCap: '10000000000',
+  tip: TIP.toString(),
+  feeCap: FEE_CAP.toString(),
   gas: '500000',
   to: toArg.replace(/^0x/i, ''),
   value: valueArg,

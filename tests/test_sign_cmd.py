@@ -65,13 +65,13 @@ def test_sign_tx_short_tx(backend: BackendInterface, scenario_navigator: Navigat
         scenario_navigator.review_approve()
 
     # Collect the full detached signature and verify it independently:
-    # the device signs keccak256(preimage) under the fixed 8-byte context.
+    # the device signs keccak512(preimage) under the fixed 8-byte context.
     signature = get_signature_chunks(backend, client.get_async_response().data)
     assert len(signature) == SIG_LEN
-    sighash = keccak.new(digest_bits=256, data=transaction).digest()
+    sighash = keccak.new(digest_bits=512, data=transaction).digest()
     assert ML_DSA_87.verify(public_key, sighash, signature, ctx=SIGNING_CONTEXT)
     # Tampered message must not verify
-    assert not ML_DSA_87.verify(public_key, b"\x00" * 32, signature, ctx=SIGNING_CONTEXT)
+    assert not ML_DSA_87.verify(public_key, b"\x00" * 64, signature, ctx=SIGNING_CONTEXT)
 
 # In this test we send to the device a transaction to trig a blind-signing flow
 # The transaction is short and will be sent in one chunk
@@ -207,9 +207,9 @@ def test_sign_tx_large_payload(backend: BackendInterface,
     if payload_field == "calldata":
         transaction = build_preimage(bytes(range(256)) * 12)
     else:
-        # One 64-byte address with 96 distinct 32-byte storage keys. Both
+        # One 64-byte address with 96 distinct 64-byte storage keys. Both
         # skipped fields must contribute to the sighash without being buffered.
-        keys = b"".join(_rlp_bytes(i.to_bytes(32, "big")) for i in range(96))
+        keys = b"".join(_rlp_bytes(i.to_bytes(64, "big")) for i in range(96))
         entry = _rlp_bytes(_TO) + _rlp_len(0xc0, len(keys)) + keys
         entries = _rlp_len(0xc0, len(entry)) + entry
         transaction = build_preimage(b"", _rlp_len(0xc0, len(entries)) + entries)
@@ -222,13 +222,16 @@ def test_sign_tx_large_payload(backend: BackendInterface,
     assert response is not None
     signature = get_signature_chunks(backend, response.data)
     assert len(signature) == SIG_LEN
-    sighash = keccak.new(digest_bits=256, data=transaction).digest()
+    sighash = keccak.new(digest_bits=512, data=transaction).digest()
     assert ML_DSA_87.verify(public_key, sighash, signature, ctx=SIGNING_CONTEXT)
+    # The former Keccak-256 digest must not verify
+    legacy_sighash = keccak.new(digest_bits=256, data=transaction).digest()
+    assert not ML_DSA_87.verify(public_key, legacy_sighash, signature, ctx=SIGNING_CONTEXT)
 
     # Change a byte in the skipped payload beyond the former 510-byte limit.
     tampered = bytearray(transaction)
     tampered[2 * MAX_APDU_LEN] ^= 1
-    tampered_hash = keccak.new(digest_bits=256, data=tampered).digest()
+    tampered_hash = keccak.new(digest_bits=512, data=tampered).digest()
     assert not ML_DSA_87.verify(public_key, tampered_hash, signature, ctx=SIGNING_CONTEXT)
 
 

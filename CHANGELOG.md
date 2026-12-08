@@ -9,12 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** the transaction sighash is the 64-byte legacy Keccak-512 digest of the signing preimage, as in go-qrl and `@theqrl/web3`, which hash transactions and signing digests with Keccak-512. It was the 32-byte Keccak-256 digest. The preimage, the signing context and the APDU interface are unchanged, but signatures made over the earlier digest do not verify on a Keccak-512 node, and signatures from this version do not verify on an earlier one
+- The optional "Transaction hash" review row shows the 64-byte sighash
 - The transaction is parsed and Keccak-hashed chunk by chunk as the SIGN_TX APDUs arrive (`src/tx_stream.c`) instead of being buffered and decoded at the end. The fixed 510-byte transaction limit is gone (only a 64 KiB sanity cap remains), so transactions with large calldata can be signed
 - Empty SIGN_TX data chunks are rejected with `SW_WRONG_DATA_LENGTH`
 
 ### Removed
 
 - `SW_WRONG_TX_LENGTH` (0xB004) is no longer emitted; oversized or malformed input fails with `SW_TX_PARSING_FAIL`
+- The Keccak-256 sponge (`src/mldsa87/keccak256.c`), replaced by `src/mldsa87/keccak512.c`
 - The whole-buffer RLP decoder (`src/mldsa87/rlp_decode.c`) and its unit test
 
 ## [2.1.0] - 2023-10-06

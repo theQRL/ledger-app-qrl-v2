@@ -31,7 +31,7 @@
 #include "display.h"
 #include "validate.h"
 #include "send_response.h"
-#include "keccak256.h"
+#include "keccak512.h"
 #include "tx_stream.h"
 #include "dispatcher.h"  // DATA_FIRST, DATA_MORE, DATA_LAST
 
@@ -53,7 +53,7 @@ int handler_sign_tx(buffer_t *cdata, uint8_t p1, uint8_t p2) {
         }
 
         tx_stream_init(&G_context.tx_info.stream, &G_context.tx_info.tx_data);
-        keccak256_init(&G_context.tx_info.hash_ctx);
+        keccak512_init(&G_context.tx_info.hash_ctx);
 
         return io_send_sw(SW_OK);
     }
@@ -71,7 +71,7 @@ int handler_sign_tx(buffer_t *cdata, uint8_t p1, uint8_t p2) {
 
         // Every raw byte is part of the sighash preimage: the type byte, the
         // RLP headers and the `data` / `access_list` bytes the parser skips.
-        keccak256_absorb(&G_context.tx_info.hash_ctx, chunk, chunk_len);
+        keccak512_absorb(&G_context.tx_info.hash_ctx, chunk, chunk_len);
 
         tx_stream_status_e status =
             tx_stream_feed(&G_context.tx_info.stream, &G_context.tx_info.tx_data, chunk, chunk_len);
@@ -92,9 +92,9 @@ int handler_sign_tx(buffer_t *cdata, uint8_t p1, uint8_t p2) {
         if (status != TX_STREAM_FINISHED) {
             return io_send_sw(SW_TX_PARSING_FAIL);  // truncated transaction
         }
-        keccak256_finalize(&G_context.tx_info.hash_ctx);
-        keccak256_squeeze(&G_context.tx_info.hash_ctx, G_context.tx_info.m_hash);
-        keccak256_clear(&G_context.tx_info.hash_ctx);
+        keccak512_finalize(&G_context.tx_info.hash_ctx);
+        keccak512_squeeze(&G_context.tx_info.hash_ctx, G_context.tx_info.m_hash);
+        keccak512_clear(&G_context.tx_info.hash_ctx);
         G_context.state = STATE_PARSED;
 
         zond_tx_t *tx = &G_context.tx_info.tx_data;

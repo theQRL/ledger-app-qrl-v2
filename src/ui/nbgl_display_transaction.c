@@ -43,7 +43,7 @@ static char g_chain_id[TX_FORMAT_MAX_DECIMAL_DIGITS + 1];
 static char g_nonce[21];
 static char g_gas_limit[21];
 static char g_gas_tip_cap[TX_FORMAT_MAX_AMOUNT_LEN + 5];
-static char g_tx_hash[65];
+static char g_tx_hash[2 * KECCAK512_DIGEST_BYTES + 1];
 
 static nbgl_contentTagValue_t pairs[9];
 static nbgl_contentTagValueList_t pairList;
@@ -195,7 +195,7 @@ int ui_display_transaction_bs_choice(bool is_blind_signed, zond_tx_t *tx) {
         ADD_PAIR("Nonce", g_nonce);
     }
     if (N_storage.display_tx_hash) {
-        bytes_to_lower_hex(G_context.tx_info.m_hash, 32, g_tx_hash);
+        bytes_to_lower_hex(G_context.tx_info.m_hash, sizeof(G_context.tx_info.m_hash), g_tx_hash);
         ADD_PAIR("Transaction hash", g_tx_hash);
     }
 #undef ADD_PAIR

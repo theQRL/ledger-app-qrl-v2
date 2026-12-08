@@ -13,10 +13,10 @@ confirmation, and returns a detached ML-DSA-87 signature.
 preimage = 0x02 || rlp([chain_id, nonce, gas_tip_cap, gas_fee_cap, gas,
                         to, value, data, access_list, descriptor,
                         extra_params])
-sighash  = Keccak-256(preimage)          // legacy Keccak, 32 bytes
+sighash  = Keccak-512(preimage)          // legacy Keccak, 64 bytes
 ```
 
-The device signs the 32-byte `sighash` (it is not hashed again) with the
+The device signs the 64-byte `sighash` (it is not hashed again) with the
 fixed 8-byte signing context `5a4f4e4401010000`
 (`"ZOND" || version 0x01 || descriptor 01 00 00`). Signing is hedged.
 

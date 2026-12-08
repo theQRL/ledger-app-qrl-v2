@@ -8,7 +8,7 @@
 #include "constants.h"
 #include "constant.h"
 #include "tx_types.h"
-#include "keccak256.h"  // keccak256_ctx
+#include "keccak512.h"  // keccak512_ctx
 
 /**
  * Enumeration with expected INS of APDU commands.
@@ -50,10 +50,10 @@ typedef struct {
  * Structure for transaction information context.
  */
 typedef struct {
-    tx_stream_t stream;      /// streaming RLP parser position, kept between APDUs
-    keccak256_ctx hash_ctx;  /// Keccak-256 of the raw bytes, fed chunk by chunk
-    uint8_t m_hash[32];      /// message hash digest
-    zond_tx_t tx_data;       /// decoded fields for display
+    tx_stream_t stream;                      /// streaming RLP parser position, kept between APDUs
+    keccak512_ctx hash_ctx;                  /// Keccak-512 of the raw bytes, fed chunk by chunk
+    uint8_t m_hash[KECCAK512_DIGEST_BYTES];  /// message hash digest (sighash)
+    zond_tx_t tx_data;                       /// decoded fields for display
 } transaction_ctx_t;
 
 /**

@@ -46,7 +46,7 @@ add_executable(test_address_format test_address_format.c)
 add_library(tx_format ../src/ui/tx_format.c)
 # One shared Keccak-f permutation behind all three sponges.
 add_library(hashes ../src/mldsa87/keccakf.c
-                   ../src/mldsa87/keccak256.c
+                   ../src/mldsa87/keccak512.c
                    ../src/mldsa87/shake128.c
                    ../src/mldsa87/shake256.c)
 add_library(address_format ../src/address_format.c)
